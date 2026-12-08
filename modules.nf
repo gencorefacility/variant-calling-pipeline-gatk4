@@ -14,7 +14,7 @@ process trim {
 
     script:
     """
-    trimmomatic \
+    java -jar /opt/trimmomatic/trimmomatic.jar \
       PE \
       -phred33 \
       -threads ${task.cpus} \
