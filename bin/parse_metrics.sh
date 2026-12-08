@@ -16,19 +16,18 @@ while read line
 do
 	MEAN_INSERT_SIZE=$(echo $line | cut -d' ' -f6)
 	if [[ $line != '#'* && $MEAN_INSERT_SIZE =~ $re ]];then
-        	break
+		break
 	fi
 done < $input
 
 input=${ID}_dedup_metrics.txt
 while read line
 do
-        DUP_PCT=$(echo $line | cut -d' ' -f9)
-        if [[ $line != '#'* && $DUP_PCT =~ $re ]];then
-                break
-        fi
+	DUP_PCT=$(echo $line | cut -d' ' -f9)
+	if [[ $line != '#'* && $DUP_PCT =~ $re ]];then
+		break
+	fi
 done < $input
-
 
 snps_1=$(grep -v '^#' ${ID}_filtered_snps_1.vcf | wc -l)
 snps_2=$(grep 'PASS' ${ID}_filtered_snps_1.vcf | wc -l)
