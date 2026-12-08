@@ -78,16 +78,31 @@ process markDuplicatesSpark {
 	file ("${pair_id}_dedup_metrics.txt") \
 	into dedup_qc_ch
 
-    script:
-    """
-    mkdir -p ${params.tmpdir}/${workflow.runName}/${pair_id}
-    gatk --java-options "-Djava.io.tmpdir=${params.tmpdir}/${workflow.runName}/${pair_id}" \
-	 MarkDuplicatesSpark \
-	-I $aligned_reads \
-	-M ${pair_id}_dedup_metrics.txt \
-	-O ${pair_id}_sorted_dedup.bam 
-    rm -r ${params.tmpdir}/${workflow.runName}/${pair_id}
-    """ 
+     script:
+     def avail_mem = (task.memory.giga * 0.70).intValue()
+     def spark_mem = (task.memory.giga * 0.60).intValue()
+     def num_reducers = task.cpus * 8
+     """
+     LOCAL_TMP="\${TMPDIR:-/tmp}/gatk_${pair_id}_\$\$"
+     mkdir -p "\${LOCAL_TMP}/spark_tmp"
+      
+     gatk --java-options "-Xmx${avail_mem}g -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -Djava.io.tmpdir=\${LOCAL_TMP}/spark_tmp" \\
+       MarkDuplicatesSpark \\
+       -I ${aligned_reads} \\
+       -M ${pair_id}_dedup_metrics.txt \\
+       -O ${pair_id}_sorted_dedup.bam \\
+       --tmp-dir "\${LOCAL_TMP}/spark_tmp" \\                                                                                               
+       --output-shard-tmp-dir "\${LOCAL_TMP}/shard_tmp" \\
+       --num-reducers ${num_reducers} \\
+       --bam-partition-size 134217728 \\
+       -- \\
+       --spark-master 'local[${task.cpus}]' \\
+       --conf 'spark.memory.fraction=0.5' \\
+       --conf 'spark.driver.memory=${spark_mem}g' \\
+       --conf "spark.local.dir=\${LOCAL_TMP}/spark_tmp" \\
+       --conf 'spark.network.timeout=600s' \\
+       --conf 'spark.executor.heartbeatInterval=60s'
+     """
 }
 
 process getMetrics {
