@@ -13,8 +13,9 @@ process trim {
     tuple val(pair_id), path("${pair_id}_trimmed_1.fq.gz"), path("${pair_id}_trimmed_2.fq.gz")
 
     script:
+    def avail_mem = task.memory ? "${Math.max(2, (task.memory.toGiga() * 0.5).toInteger())}g" : '4g'
     """
-    java -jar /opt/trimmomatic/trimmomatic.jar \
+    java -Xmx${avail_mem} -jar /opt/trimmomatic/trimmomatic.jar \
       PE \
       -phred33 \
       -threads ${task.cpus} \
