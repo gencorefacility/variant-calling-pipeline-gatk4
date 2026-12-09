@@ -4,7 +4,7 @@
 
 process trim {
     publishDir "${params.out}/trimmed", mode:'copy'
-    container 'quay.io/biocontainers/trimmomatic:0.36--6'
+    container 'ghcr.io/usadellab/trimmomatic:v0.42'
 
     input:
     tuple val(pair_id), path(reads)
@@ -13,19 +13,20 @@ process trim {
     tuple val(pair_id), path("${pair_id}_trimmed_1.fq.gz"), path("${pair_id}_trimmed_2.fq.gz")
 
     script:
+    def avail_mem = task.memory ? "${Math.max(2, (task.memory.toGiga() * 0.5).toInteger())}g" : '4g'
     """
-    trimmomatic \
-    PE \
-    -phred33 \
-    -threads ${task.cpus} \
-    ${reads[0]} \
-    ${reads[1]} \
-    ${pair_id}_trimmed_1.fq.gz \
-    ${pair_id}.unpair_trimmed_1.fq.gz \
-    ${pair_id}_trimmed_2.fq.gz \
-    ${pair_id}.unpair_trimmed_2.fq.gz \
-    ILLUMINACLIP:${params.adapters}:2:30:10:8:true \
-    LEADING:20 TRAILING:20 SLIDINGWINDOW:4:20 MINLEN:20
+    java -Xmx${avail_mem} -jar /opt/trimmomatic/trimmomatic.jar \
+      PE \
+      -phred33 \
+      -threads ${task.cpus} \
+      ${reads[0]} \
+      ${reads[1]} \
+      ${pair_id}_trimmed_1.fq.gz \
+      ${pair_id}.unpair_trimmed_1.fq.gz \
+      ${pair_id}_trimmed_2.fq.gz \
+      ${pair_id}.unpair_trimmed_2.fq.gz \
+      ILLUMINACLIP:NexteraPE-PE.fa:2:30:10:8:true \
+      LEADING:20 TRAILING:20 SLIDINGWINDOW:4:20 MINLEN:20
     """
 }
 
